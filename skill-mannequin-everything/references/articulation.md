@@ -14,6 +14,8 @@ Capture de mouvement and flow from head through sternum and pelvis to the suppor
 
 Fit one Loomis head between crown and chin. Aim its facial centerline in the direction the face points and align its brow with the observed tilt. Use the visible width of the temple disk to judge the turn, independently of the shoulders.
 
-Use a broad beveled or tapered chest and a short differently oriented pelvic block. Where the waist is exposed, a narrow connector lets the trunk bend. Place shoulder, elbow, hip and knee centers before fitting limbs. Set each cylinder’s long axis between neighboring centers and taper toward the slender end seen in the reference. Give a visible pivot a small ball or flattened egg and slightly inset the adjoining ends so the pivot reads as a joint. Simplify a hand to a palm wedge with grouped fingers unless the gesture relies on their separation; use a wedge with a sole plane for a foot.
+Use a broad beveled or tapered chest and a short differently oriented pelvic block. Where the waist is exposed, a narrow connector lets the trunk bend. Place shoulder, elbow, hip and knee centers before fitting limbs. Set each cylinder's long axis between neighboring centers and taper toward the slender end seen in the reference. Give a visible pivot a small ball or flattened egg and slightly inset the adjoining ends so the pivot reads as a joint. Simplify a hand to a palm wedge with grouped fingers unless the gesture relies on their separation; use a wedge with a sole plane for a foot.
 
+## visual check
 
+At thumbnail size, identify the main masses, the direction of the head, and which extremities bear weight. In three-quarter view each long limb should still have a section, each bend a pivot, and each major mass a direction. If a silhouette looks convincing but the artist would have to copy a chain of irregular polygons to draw it, rebuild that region with a simpler named solid.
