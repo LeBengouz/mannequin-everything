@@ -18,3 +18,9 @@ Choose and define each mass by the gesture that would be used to draw it. The go
 - For manufactured subjects, establish the chassis or casing, align repeated parts to their shared axis, then add only silhouette-defining attachments.
 
 Check if removing a part or reducing a curved section by two sides changes an important silhouette, a plane, joint or a gap.  If it is still readable, keep the simpler version. Infer unseen thickness with caution. Mention any assumption meaningfully affecting the rotated view.
+
+## Build and check the reference
+
+Write a JSON file of a temporary scene using [the scene format](references/scene.md). Order parts as an artist would logically draw them. The starting camera angle should match the photo. Then, run `python "skill-mannequin-everything/scripts/build_viewer.py" scene.json "<subject>-mannequin.html"` in order to transform the JSON mannequin description to an interactive HTML 3D model. The build validates the scene and mbeds the geometry and viewer. Deliver the HTML with a descriptive link.
+
+When rendering available, open the result. Compare the output view with the reference image. Pay particular attention to the outermost contours, points of contact, and the most significant negative spaces. Then make orbit a quarter turn to check thickness, attachements and accidental intersections. Adjust the existing masses first. Describe accurately the extent of verification of the geometry.
