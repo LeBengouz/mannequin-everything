@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawing mannequin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ef;color:#242b28;font:16px/1.45 "DM Sans",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+header,footer{padding:12px clamp(14px,4vw,48px)}h1{font:500 clamp(20px,4vw,34px)/1.2 Georgia,serif;margin:0}p{margin:4px 0 0}
+main{min-height:140px;flex:1;position:relative}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+footer{border-top:1px solid #c9c9bf;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}button,select{font:inherit;color:inherit;background:#fffcf5;border:1px solid #aaa99e;border-radius:5px;padding:4px 8px}label{white-space:nowrap}small{color:#48574e}
+</style>
+<header><h1></h1><p id="note"></p></header>
+<main><canvas tabindex="0" aria-label="Drawing mannequin. Drag or use arrow keys to orbit."></canvas></main>
+<footer>
+<select id="view" aria-label="Camera view"><option>Reference</option><option>Front</option><option>Side</option><option>Top</option><option hidden>Orbit</option></select>
+<button id="reset">Reset</button><button id="out" aria-label="Zoom out">−</button><button id="closer" aria-label="Zoom in">+</button>
+<label><input id="edges" type="checkbox" checked>Edges</label>
+<label lang="fr"><input id="colors" type="checkbox">Couleurs par forme</label>
+<label><input id="wire" type="checkbox">See through</label>
+<label><input id="persp" type="checkbox">Perspective</label>
+<label>Build <input id="step" type="range" min="1" value="1"><output id="count"></output></label>
+<small>Drag to orbit · Scroll to zoom</small></footer>
+<script type="application/json" id="model">__MODEL__</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const scene = JSON.parse(get("model").textContent);
+document.title = document.querySelector("h1").textContent = scene.title;
+get("note").textContent = scene.note;
+const canvas = document.querySelector("canvas");
+const gl = canvas.getContext("webgl", {antialias:true, alpha:false});
+if (!gl) {
+  get("note").textContent += " This viewer requires a browser with WebGL enabled.";
+  throw new Error("WebGL unavailable");
+}
+const vertex = `attribute vec3 pos; attribute float shade; varying lowp float light;
+uniform vec2 yaw, pitch, scale; uniform float perspective;
+void main(){
+  float x=pos.x*yaw.y-pos.z*yaw.x;
+  float depth=pos.x*yaw.x+pos.z*yaw.y;
+  float y=pos.y*pitch.y-depth*pitch.x;
+  float z=pos.y*pitch.x+depth*pitch.y;
+  gl_Position=vec4(vec2(x,y)*scale,-0.5*z,1.0-perspective*z*0.28);
+  light=shade;
+}`;
+const frag = `precision mediump float; varying lowp float light;
+uniform vec3 tint;
+void main(){gl_FragColor=vec4(tint*light,1.);}`;
+const program = gl.createProgram();
+for (const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,frag]]) {
+  const shader=gl.createShader(kind);
+  gl.shaderSource(shader,source); gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program,shader);
+}
+gl.linkProgram(program);
+if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const points=scene.meshes.flatMap(m=>m.faces.flat());
+const mid=[0,1,2].map(i=>{
+  let low=Infinity, high=-Infinity;
+  for (const p of points) {low=Math.min(low,p[i]);high=Math.max(high,p[i]);}
+  return (low+high)/2;
+});
+const radius=points.reduce((r,p)=>Math.max(r,Math.hypot(...sub(p,mid))),0);
+const triangles=[], lines=[], ends=[], drawingEdges=[];
+function emit(list,p,shade){list.push(...sub(p,mid).map(v=>v/radius),shade);}
+for (const mesh of scene.meshes) {
+  const adjacency=new Map();
+  const round=["cylinder","cone-frustum","ellipsoid","loomis-head"].includes(mesh.shape);
+  const vertices=mesh.faces.flat();
+  const inside=[0,1,2].map(i=>vertices.reduce((sum,p)=>sum+p[i],0)/vertices.length);
+  for (const [faceIndex,face] of mesh.faces.entries()) {
+    const a=sub(face[1],face[0]), b=sub(face[2],face[0]);
+    const n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const sign=dot(n,sub(face[0],inside))<0?-1:1;
+    const normal=n.map(v=>sign*v/Math.hypot(...n));
+    const light=.78+.22*sign*dot(n,[-.4,.8,.44])/Math.hypot(...n);
+    for(let i=2;i<face.length;i++) for(const p of [face[0],face[i-1],face[i]]) emit(triangles,p,light);
+    for(let i=0;i<face.length;i++){
+      const p=face[i],q=face[(i+1)%face.length],key=[p.join(","),q.join(",")].sort().join("|");
+      if(!adjacency.has(key)){
+        adjacency.set(key,{p,q,normals:[],fixed:!round});
+        emit(lines,p,.28);emit(lines,q,.28);
+      }
+      const edge=adjacency.get(key);
+      edge.normals.push(normal);
+      if(mesh.shape!=="ellipsoid" && faceIndex<2) edge.fixed=true;
+    }
+  }
+  drawingEdges.push(...adjacency.values());
+  for(const [p,q] of mesh.guides || []) drawingEdges.push({p,q,fixed:true,normals:[]});
+  ends.push([triangles.length/4,lines.length/4,drawingEdges.length]);
+}
+function buffer(values){
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STATIC_DRAW);return buf;
+}
+const solid=buffer(triangles), outline=buffer(lines);
+const contours=gl.createBuffer();
+function drawConstruction(limit){
+  const az=yaw*Math.PI/180, el=pitch*Math.PI/180;
+  const direction=[Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)];
+  const strokes=[];
+  for(let i=0;i<limit;i++){
+    const edge=drawingEdges[i];
+    // Both incident planes share this endpoint; its eye vector tests both facings.
+    const eye=perspective.checked
+      ? direction.map((v,k)=>v*radius/.28+mid[k]-edge.p[k]) : direction;
+    const [a,b]=edge.normals;
+    if(edge.fixed || (dot(a,eye)>0)!==(dot(b,eye)>0)){
+      emit(strokes,edge.p,.28);emit(strokes,edge.q,.28);
+    }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,contours);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(strokes),gl.DYNAMIC_DRAW);
+  draw(contours,gl.LINES,strokes.length/4);
+}
+const pos=gl.getAttribLocation(program,"pos"), shade=gl.getAttribLocation(program,"shade");
+const uniform=name=>gl.getUniformLocation(program,name);
+gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(shade);
+function draw(buf,mode,count,first=0){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.vertexAttribPointer(pos,3,gl.FLOAT,false,16,0);gl.vertexAttribPointer(shade,1,gl.FLOAT,false,16,12);
+  gl.drawArrays(mode,first,count);
+}
+const neutral=[.86,.82,.72], tint=uniform("tint");
+// Space successive construction steps around the hue circle by the golden angle.
+const partColors=scene.meshes.map((_,i)=>{
+  const hue=(i*.61803398875+.04)%1;
+  return [0,4,2].map(offset=>{
+    const k=(6*hue+offset)%6;
+    return .94-.58*Math.max(0,Math.min(k,4-k,1));
+  });
+});
+function drawParts(buf,mode,column,last){
+  if(!get("colors").checked){
+    gl.uniform3fv(tint,neutral);
+    draw(buf,mode,ends[last][column]);
+    return;
+  }
+  let first=0;
+  for(let i=0;i<=last;i++){
+    const end=ends[i][column];
+    gl.uniform3fv(tint,partColors[i]);
+    draw(buf,mode,end-first,first);
+    first=end;
+  }
+}
+let [yaw,pitch]=scene.view, zoom=1;
+const step=get("step"), perspective=get("persp"), view=get("view");
+step.max=step.value=scene.meshes.length;
+step.value=step.max;
+perspective.checked=scene.perspective;
+function render(){
+  const ratio=Math.min(devicePixelRatio,2);
+  const w=Math.max(1,Math.round(canvas.clientWidth*ratio)), h=Math.max(1,Math.round(canvas.clientHeight*ratio));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  gl.viewport(0,0,w,h);gl.clearColor(.969,.961,.937,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  for(const [name,value] of [["yaw",yaw],["pitch",pitch]]){
+    const rad=value*Math.PI/180;gl.uniform2f(uniform(name),Math.sin(rad),Math.cos(rad));
+  }
+  const fit=.89*zoom*Math.min(w,h);
+  gl.uniform2f(uniform("scale"),fit/w,fit/h);gl.uniform1f(uniform("perspective"),+perspective.checked);
+  const i=Number(step.value)-1;
+  get("count").textContent=step.value+" / "+step.max;
+  step.title=scene.meshes[i].name;
+  gl.enable(gl.DEPTH_TEST);
+  if(!get("wire").checked){
+    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
+    drawParts(solid,gl.TRIANGLES,0,i);gl.disable(gl.POLYGON_OFFSET_FILL);
+  }
+  if(get("wire").checked) drawParts(outline,gl.LINES,1,i);
+  else if(get("edges").checked){
+    gl.uniform3fv(tint,neutral);
+    drawConstruction(ends[i][2]);
+  }
+}
+const views={Reference:scene.view,Front:[0,0],Side:[90,0],Top:[0,90]};
+view.onchange=()=>{[yaw,pitch]=views[view.value];render();};
+get("reset").onclick=()=>{view.value="Reference";zoom=1;perspective.checked=scene.perspective;view.onchange();};
+function orbit(dx,dy){yaw+=dx;pitch=Math.max(-90,Math.min(90,pitch+dy));view.value="Orbit";render();}
+function magnify(k){zoom=Math.max(.25,Math.min(6,zoom*k));render();}
+get("out").onclick=()=>magnify(1/1.2);get("closer").onclick=()=>magnify(1.2);
+for(const id of ["edges","colors","wire","step","persp"])get(id).oninput=render;
+let last=null;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY];};
+canvas.onpointermove=e=>{if(last){orbit((last[0]-e.clientX)*.5,(e.clientY-last[1])*.5);last=[e.clientX,e.clientY];}};
+canvas.onlostpointercapture=()=>{last=null;};
+canvas.addEventListener("wheel",e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001));},{passive:false});
+canvas.onkeydown=e=>{
+  const move={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];
+  if(move){e.preventDefault();orbit(...move);}
+};
+new ResizeObserver(render).observe(canvas);render();
+</script></html>
