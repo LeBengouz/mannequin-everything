@@ -16,3 +16,5 @@ Choose and define each mass by the gesture that would be used to draw it. The go
 - For a figure or animal, follow [the articulated construction guide](references/articulation.md) to select mass, joint placement and checking pose.
 - For every human head represented, including portraits or multiple peaple in a scene, use one `loomis-head` part. Make sure to align the head axis, nod and sideways tilt of the image. Take in account brow axis, temple disk and chin together to set the pose.
 - For manufactured subjects, establish the chassis or casing, align repeated parts to their shared axis, then add only silhouette-defining attachments.
+
+Check if removing a part or reducing a curved section by two sides changes an important silhouette, a plane, joint or a gap.  If it is still readable, keep the simpler version. Infer unseen thickness with caution. Mention any assumption meaningfully affecting the rotated view.
