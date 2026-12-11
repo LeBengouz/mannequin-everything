@@ -1,0 +1,3 @@
+interface:
+  display_name: "mannequin_everything"
+  short_description: "Turn an image into a rotatable drawing mannequin"
