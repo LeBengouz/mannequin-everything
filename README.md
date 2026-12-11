@@ -14,9 +14,9 @@ In the same way that a professional artist breaks down a subject in their mind, 
 - Rotate and explore the scene in a standalone HTML viewer.
 - Toggle axes, edges, and transparency.
 
-## Design philosophy
+## Design principles
 
-The goal is not to build a photorealistic 3D model. The goal is not to build a photorealistic 3D model. On the contrary, this skill aims to simplify forms, training the artist's eye to break down, rotate, and then redraw the subject. In this way, one can learn to draw within the space of one's imagination.
+The goal is not to build a photorealistic 3D model. On the contrary, this skill aims to simplify forms, training the artist's eye to break down, rotate, and then redraw the subject. In this way, one can learn to draw within the space of one's imagination.
 
 ## Planned compatibility
 
@@ -25,4 +25,4 @@ The goal is not to build a photorealistic 3D model. The goal is not to build a p
 
 ## Status
 
-In development.
+Working, improvements to be made.
