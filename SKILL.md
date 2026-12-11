@@ -9,3 +9,10 @@ Return a self-contained HTML document serving as a drawing reference. Examine th
 
 ## Read the construction
 
+First, find the line of action or the longest strucural axis of the figure. Then locate the outer extremes, identify the points of support, and important gaps. Read visible top and side planes, overlaps, and foreshortening to infer depth. Keep the exact pose, tilt, and unequal spacing that make this particular subject recognizable.
+
+Choose and define each mass by the gesture that would be used to draw it. The goal is to capture the general shape of each mass. A barrel has a long axis and two end ellipses, a wedge has a slope, a ball marks a pivot, and a beveled block gives a broad front and two turning planes. Start with the characteristic masses. Let each primitive span a whole structural region. If you observe several tapered segments along a continuous flank, replace them with a single cylinder (barrel). Spend the polygon budget on a readable cross-section before adding another part.
+
+- For a figure or animal, follow ... to select mass, joint placement and checking pose.
+- For every human head represented, including portraits or multiple peaple in a scene, use one `loomis-head` part. Make sure to align the head axis, nod and sideways tilt of the image. Take in account brow axis, temple disk and chin together to set the pose.
+- For manufactured subjects, establish the chassis or casing, align repeated parts to their shared axis, then add only silhouette-defining attachments.
